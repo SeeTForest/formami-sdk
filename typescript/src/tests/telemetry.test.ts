@@ -48,3 +48,35 @@ test('legacy events accept optional synthetic metadata but reject partial or inv
  p.validateTrackerEvent('contact_requested',data);
  for (const marker of [{synthetic:true},{run_id:id},{synthetic:false,run_id:id},{synthetic:true,run_id:'user-id'}]) assert.throws(()=>p.validateEvent('contact_requested',{contact_type:'email',...marker}));
 });
+
+test('blog signals use enums only and preserve verification boundaries', () => {
+  const p = new PolicyEngine(baseConfig());
+  for (const entry_channel of ['ai', 'video', 'community']) {
+    p.validateEvent('page_summary', { ...page, entry_channel, is_article: true });
+  }
+  const fields = { page_id: id, action_id: id, synthetic: false };
+  p.validateEvent('blog_interaction', { ...fields, action: 'featured' });
+  const signal = { ...fields, kind: 'feature_error', feature: 'copy' };
+  p.validateEvent('blog_diagnostic', signal);
+  p.validateEvent('blog_diagnostic', { ...signal, kind: 'dead_click', synthetic: true, run_id: id });
+  for (const patch of [{ synthetic: true }, { feature: 'selector' }, { kind: 'exception' },
+    { message: 'raw' }, { target_key: 'zh:profile' }, { action_id: 'stable' }]) {
+    assert.throws(() => p.validateEvent('blog_diagnostic', { ...signal, ...patch }));
+  }
+});
+
+test('manual page and action preserve capture milliseconds before queued delivery', async () => {
+  const payloads: Record<string, unknown>[] = [];
+  const tracker = {track: async (fn: (p: Record<string,unknown>)=>Record<string,unknown>) => {payloads.push(fn({}));},identify:async()=>{}} as unknown as FormamiTracker;
+  const client = createWebAnalytics({...baseConfig(), initialConsent:'granted', tracker, autoTrack:false, performance:true});
+  const start = Date.now();
+  assert.ok(client.page({path:'/note',page_id:id,synthetic:false}).accepted);
+  assert.ok(client.track('blog_interaction',{page_id:id,action_id:id,action:'featured',synthetic:false}).accepted);
+  const end = Date.now();
+  await client.flush();
+  assert.equal(payloads.length, 2);
+  for (const p of payloads) {
+    const at = Number(p.timestamp)*1000 + Number(p.timestampOffsetMs);
+    assert.ok(at >= start && at <= end);
+  }
+});

@@ -207,6 +207,13 @@ export class WebAnalyticsClient implements AnalyticsClient {
         ...(eventName ? { eventName } : {}),
       });
     }
+    // Preserve capture order across concurrent transports and deferred script loads.
+    // Older collectors accept integer Unix seconds and ignore the optional fraction.
+    if (request.type === 'event' && request.payload.data?.page_id) {
+      const now = Date.now();
+      request.payload.timestamp = Math.floor(now / 1000);
+      request.payload.timestampOffsetMs = now % 1000;
+    }
     this.queue.push(request);
     this.scheduleDrain();
   }
@@ -236,6 +243,7 @@ export class WebAnalyticsClient implements AnalyticsClient {
               name: request.payload.name,
               data: request.payload.data,
               timestamp: request.payload.timestamp,
+              ...(request.payload.timestampOffsetMs !== undefined ? { timestampOffsetMs: request.payload.timestampOffsetMs } : {}),
               ...(request.payload.id ? { id: request.payload.id } : {}),
             }))
           : tracker.track(properties => ({
@@ -243,7 +251,11 @@ export class WebAnalyticsClient implements AnalyticsClient {
               url: request.payload.url,
               referrer: request.payload.referrer ?? '',
               title: request.payload.title,
-              ...(request.payload.data ? { data: request.payload.data } : {}),
+              ...(request.payload.data ? {
+                data: request.payload.data,
+                timestamp: request.payload.timestamp,
+                timestampOffsetMs: request.payload.timestampOffsetMs,
+              } : {}),
               ...(request.payload.id ? { id: request.payload.id } : {}),
             }));
       await this.withTimeout(operation);

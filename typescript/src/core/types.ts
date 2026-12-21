@@ -123,6 +123,7 @@ export interface FormamiPayload {
   name?: string;
   id?: string;
   timestamp?: number;
+  timestampOffsetMs?: number;
   data?: AnalyticsProperties;
 }
 

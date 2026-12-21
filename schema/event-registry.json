@@ -226,7 +226,8 @@
         "entry_domain",
         "entry_channel",
         "previous_key",
-        "run_id"
+        "run_id",
+        "is_article"
       ],
       "rules": {
         "page_id": {
@@ -284,7 +285,10 @@
             "social",
             "email",
             "paid",
-            "other"
+            "other",
+            "ai",
+            "video",
+            "community"
           ]
         },
         "previous_key": {
@@ -299,6 +303,9 @@
           "type": "boolean"
         },
         "scrolled": {
+          "type": "boolean"
+        },
+        "is_article": {
           "type": "boolean"
         }
       },
@@ -586,7 +593,8 @@
             "atlas_read",
             "game_guide",
             "game_list",
-            "game_replay"
+            "game_replay",
+            "featured"
           ]
         },
         "synthetic": {
@@ -613,6 +621,57 @@
         "round_id": {
           "type": "string",
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
+      },
+      "less_equal": []
+    },
+    "blog_diagnostic": {
+      "version": 1,
+      "purpose": "Measure coarse feature failures and repeated or unresponsive clicks without interaction credit",
+      "identity_scope": "session",
+      "required": [
+        "page_id",
+        "action_id",
+        "kind",
+        "feature",
+        "synthetic"
+      ],
+      "optional": [
+        "run_id"
+      ],
+      "rules": {
+        "page_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "action_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "synthetic": {
+          "type": "boolean"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "rage_click",
+            "dead_click",
+            "feature_error"
+          ]
+        },
+        "feature": {
+          "type": "string",
+          "enum": [
+            "navigation",
+            "reading",
+            "search",
+            "copy",
+            "feedback"
+          ]
         }
       },
       "less_equal": []

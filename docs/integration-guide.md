@@ -871,7 +871,8 @@ Confirmation that no secrets or forbidden fields were added
 
 | 事件 | Scope | 必填 | 可选 | 场景 |
 |---|---|---|---|---|
-| `page_summary` | Session | `page_id`, `snapshot_seq`, `visible_ms`, `active_ms`, `depth_pct`, `page_key`, `synthetic`, `game_available`, `scrolled` | `zoom_count`, `drag_count`, `entry_domain`, `entry_channel`, `previous_key`, `run_id` | Web |
+| `page_summary` | Session | `page_id`, `snapshot_seq`, `visible_ms`, `active_ms`, `depth_pct`, `page_key`, `synthetic`, `game_available`, `scrolled` | `zoom_count`, `drag_count`, `entry_domain`, `entry_channel`, `previous_key`, `run_id`, `is_article` | Web |
 | `game_round_summary` | Session | `page_id`, `round_id`, `snapshot_seq`, `mode`, `scope`, `total`, `cleared`, `full_total`, `duration_ms`, `completed`, `reason`, `sound_scheme`, `muted`, `initial_scheme`, `initial_muted`, `scheme_changes`, `mute_changes`, `chord_size`, `guide_opened`, `synthetic`, `start_kind` | `run_id` | Web |
 | `game_config_summary` | Session | `page_id`, `round_id`, `config_seq`, `snapshot_seq`, `sound_scheme`, `muted`, `cleared`, `duration_ms`, `synthetic` | `run_id` | Web |
+| `blog_diagnostic` | Session | `page_id`, `action_id`, `kind`, `feature`, `synthetic` | `run_id` | Web |
 | `blog_interaction` | Session | `page_id`, `action_id`, `action`, `synthetic` | `target_key`, `result_count`, `position`, `run_id`, `round_id` | Web |
