@@ -30,6 +30,7 @@ class PolicyEngine:
     def __init__(self, config: AnalyticsConfig) -> None:
         self.config = config
         registry = json.loads(EVENT_REGISTRY_JSON)
+        self.event_rules = registry["events"]
         self.policy: dict[str, object] = json.loads(PRIVACY_POLICY_JSON)
         self.events: dict[str, EventDefinition] = {
             name: EventDefinition(
@@ -237,8 +238,28 @@ class PolicyEngine:
             if required not in properties:
                 raise PolicyError("missing_property", required)
         self._validate_properties(
-            properties, set(definition.required) | set(definition.optional)
+            properties, set(definition.required) | set(definition.optional) | {"synthetic", "run_id"}
         )
+        if "synthetic" in properties or "run_id" in properties:
+            run = properties.get("run_id")
+            if type(properties.get("synthetic")) is not bool or (properties["synthetic"] is True) != ("run_id" in properties) or ("run_id" in properties and (not isinstance(run, str) or not re.fullmatch(self.event_rules["page_summary"]["rules"]["run_id"]["pattern"], run))):
+                raise PolicyError("invalid_property", "run_id")
+        spec = self.event_rules[event_name]
+        for key, rule in spec.get("rules", {}).items():
+            if key not in properties:
+                continue
+            value = properties[key]
+            valid = (type(value) in (int, float) and math.isfinite(value) and value == int(value) and rule["min"] <= value <= rule["max"]) if rule["type"] == "integer" else ((type(value) is bool) if rule["type"] == "boolean" else (isinstance(value, str) and ("pattern" not in rule or re.fullmatch(rule["pattern"], value) is not None) and ("enum" not in rule or value in rule["enum"])))
+            if not valid:
+                raise PolicyError("invalid_property", key)
+        if "rules" in spec:
+            if (properties.get("synthetic") is True) != ("run_id" in properties):
+                raise PolicyError("invalid_property", "run_id")
+            for a, b in spec.get("less_equal", []):
+                if properties[a] > properties[b]:
+                    raise PolicyError("invalid_property", a)
+            if event_name == "game_round_summary" and (properties["total"] == 0 or properties["cleared"] == 0 or properties["completed"] != (properties["cleared"] == properties["total"])):
+                raise PolicyError("invalid_property", "completed")
         return definition
 
     def _validate_canonical_event_data(
@@ -247,7 +268,7 @@ class PolicyEngine:
         definition = self.events.get(event_name)
         if definition is None:
             raise PolicyError("unregistered_event")
-        event_keys = set(definition.required) | set(definition.optional)
+        event_keys = set(definition.required) | set(definition.optional) | {"synthetic", "run_id"}
         expected_common: dict[str, object] = {
             "event_version": definition.version,
             "product": self.config.product,

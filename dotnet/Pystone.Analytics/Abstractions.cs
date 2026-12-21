@@ -34,6 +34,11 @@ internal sealed class EventDefinition
 
     [JsonPropertyName("optional")]
     public string[] Optional { get; init; } = [];
+    [JsonPropertyName("rules")]
+    public Dictionary<string, System.Text.Json.JsonElement>? Rules { get; init; }
+    [JsonPropertyName("less_equal")]
+    public string[][] LessEqual { get; init; } = [];
+
 }
 
 public sealed class AnalyticsOptions
@@ -46,7 +51,7 @@ public sealed class AnalyticsOptions
     public required string Surface { get; init; }
     public required string ProductVersion { get; init; }
     public required string UserAgent { get; init; }
-    public string SdkVersion { get; init; } = "0.1.2";
+    public string SdkVersion { get; init; } = "0.1.3";
     public string? Platform { get; init; }
     public string? Architecture { get; init; }
     public string? Locale { get; init; }

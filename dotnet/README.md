@@ -18,7 +18,7 @@ await using var analytics = new AnalyticsClient(new AnalyticsOptions
     Environment = "production",
     Surface = "desktop",
     ProductVersion = "1.0.0",
-    UserAgent = "MyProduct/1.0.0 FormamiSdk/0.1.2",
+    UserAgent = "MyProduct/1.0.0 FormamiSdk/0.1.3",
     InitialConsent = ConsentState.Unknown,
     PersistentQueuePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

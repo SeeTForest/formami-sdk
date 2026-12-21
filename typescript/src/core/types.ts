@@ -9,6 +9,8 @@ export interface EventDefinition {
   identity_scope: IdentityScope;
   required: string[];
   optional: string[];
+  rules?: Record<string, { type: string; min?: number; max?: number; pattern?: string; enum?: string[] }>;
+  less_equal?: string[][];
 }
 
 export interface EventRegistry {
@@ -95,6 +97,10 @@ export interface TrackResult {
 }
 
 export interface PageProperties {
+  referrer?: string;
+  page_id?: string;
+  synthetic?: boolean;
+  run_id?: string;
   path?: string;
   title?: string;
 }
@@ -109,6 +115,7 @@ export interface AnalyticsClient {
 }
 
 export interface FormamiPayload {
+  referrer?: string;
   website: string;
   hostname?: string;
   url?: string;

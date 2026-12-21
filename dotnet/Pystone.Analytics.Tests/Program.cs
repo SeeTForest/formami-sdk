@@ -20,7 +20,7 @@ var options = new AnalyticsOptions
     Environment = "staging",
     Surface = "desktop",
     ProductVersion = "1.0.0",
-    UserAgent = "Test/1.0 Analytics/0.1.2",
+    UserAgent = "Test/1.0 Analytics/0.1.3",
     FlushInterval = TimeSpan.FromHours(1),
     OnDiagnostic = diagnostics.Add,
 };
@@ -315,6 +315,16 @@ foreach (var legacyName in new[] { false, true })
     cacheTransport.ResetSession();
     await cacheTransport.SendAsync([compatibilityRequest]);
     Assert(cacheHandler.CacheHeaders[2] == (null, null), "Both cache headers must reset.");
+}
+
+await using (var telemetry = new AnalyticsClient(options, new FakeTransport()))
+{
+ telemetry.SetConsent(ConsentState.Granted);
+ var data = new Dictionary<string, object?> { ["page_id"]="123e4567-e89b-42d3-a456-426614174000", ["snapshot_seq"]=1, ["visible_ms"]=1000, ["active_ms"]=500, ["depth_pct"]=50, ["page_key"]="zh:home", ["synthetic"]=false, ["game_available"]=true, ["scrolled"]=false };
+ Assert(telemetry.Track("page_summary",data).Accepted,"Valid telemetry");
+ data["active_ms"]=1001; Assert(!telemetry.Track("page_summary",data).Accepted,"Cumulative time bound");
+ data["active_ms"]=500; data["visible_ms"]=true; Assert(!telemetry.Track("page_summary",data).Accepted,"Boolean is not count");
+ data["visible_ms"]=1000; data["synthetic"]=true; Assert(!telemetry.Track("page_summary",data).Accepted,"Test run required");
 }
 
 Console.WriteLine("Pystone.Analytics .NET tests passed.");

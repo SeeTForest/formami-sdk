@@ -48,9 +48,17 @@ for name, definition in registry["events"].items():
     assert len(required) == len(set(required)), name
     assert len(optional) == len(set(optional)), name
     assert not set(required) & set(optional), name
-    assert len(common) + len(required) + len(optional) <= policy["limits"]["property_count"]
+    assert len(common | set(required) | set(optional)) <= policy["limits"]["property_count"]
     for prop in required + optional:
         validate_property_name(prop)
+    if "rules" in definition:
+        assert set(definition["rules"]) == set(required + optional), name
+        for prop, rule in definition["rules"].items():
+            assert rule["type"] in {"integer", "string", "boolean"}
+            if rule["type"] == "integer": assert 0 <= rule["min"] <= rule["max"] <= policy["limits"]["number_absolute"]
+            if "pattern" in rule: re.compile(rule["pattern"])
+            if "enum" in rule: assert rule["enum"] and len(set(rule["enum"])) == len(rule["enum"])
+        for a, b in definition["less_equal"]: assert a in required and b in required
 
 for pattern in policy["sensitive_value_patterns"]:
     re.compile(pattern)

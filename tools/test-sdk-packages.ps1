@@ -71,7 +71,7 @@ const common = {
 const batches = [];
 const nodeClient = nodeSdk.createNodeAnalytics({
   ...common,
-  userAgent: 'Consumer/1.0 PystoneAnalytics/0.1.2',
+  userAgent: 'Consumer/1.0 PystoneAnalytics/0.1.3',
   flushIntervalMs: 60000,
   transport: { send: async requests => { batches.push(requests); return { kind: 'success' }; } },
 });
@@ -157,7 +157,7 @@ await using var client = new AnalyticsClient(new AnalyticsOptions
     Environment = "staging",
     Surface = "desktop",
     ProductVersion = "1.0.0",
-    UserAgent = "Consumer/1.0 PystoneAnalytics/0.1.2",
+    UserAgent = "Consumer/1.0 PystoneAnalytics/0.1.3",
 });
 if (client.Track("product_started").Code != "consent_not_granted")
     throw new InvalidOperationException("NuGet package consent default is unsafe.");
@@ -192,7 +192,7 @@ client = AnalyticsClient(AnalyticsConfig(
     environment='staging',
     surface='cli',
     product_version='1.0.0',
-    user_agent='Consumer/1.0 PystoneAnalytics/0.1.2',
+    user_agent='Consumer/1.0 PystoneAnalytics/0.1.3',
 ))
 assert client.track('product_started').code == 'consent_not_granted'
 client.disable()

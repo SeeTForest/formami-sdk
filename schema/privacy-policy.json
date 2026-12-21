@@ -24,7 +24,9 @@
     "channel",
     "access_type",
     "consent_state",
-    "policy_version"
+    "policy_version",
+    "synthetic",
+    "run_id"
   ],
   "session_properties": [
     "plan",

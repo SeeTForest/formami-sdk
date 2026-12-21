@@ -205,7 +205,34 @@ internal sealed class PolicyEngine
         {
             if (!properties.ContainsKey(required)) throw new PolicyException("missing_property", required);
         }
-        ValidateProperties(properties, new HashSet<string>(definition.Required.Concat(definition.Optional)));
+        ValidateProperties(properties, new HashSet<string>(definition.Required.Concat(definition.Optional).Concat(new[] { "synthetic", "run_id" })));
+        if (properties.ContainsKey("synthetic") || properties.ContainsKey("run_id"))
+        {
+            properties.TryGetValue("synthetic", out var synthetic);
+            properties.TryGetValue("run_id", out var run);
+            if (synthetic is not bool || (synthetic is true) != properties.ContainsKey("run_id") || (properties.ContainsKey("run_id") && (run is not string runText || !Regex.IsMatch(runText, "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\z")))) throw new PolicyException("invalid_property", "run_id");
+        }
+        if (definition.Rules is not null)
+        {
+            foreach (var (key, rule) in definition.Rules)
+            {
+                if (!properties.TryGetValue(key, out var value)) continue;
+                var kind = rule.GetProperty("type").GetString();
+                bool valid;
+                if (kind == "integer")
+                {
+                    valid = value is byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal;
+                    if (valid) { var n = Convert.ToDecimal(value, CultureInfo.InvariantCulture); valid = n == decimal.Truncate(n) && n >= rule.GetProperty("min").GetDecimal() && n <= rule.GetProperty("max").GetDecimal(); }
+                }
+                else if (kind == "boolean") valid = value is bool;
+                else valid = value is string text && (!rule.TryGetProperty("pattern", out var pattern) || Regex.Match(text, pattern.GetString()!, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100)).Value == text) && (!rule.TryGetProperty("enum", out var values) || values.EnumerateArray().Any(x => x.GetString() == text));
+                if (!valid) throw new PolicyException("invalid_property", key);
+            }
+            if ((properties["synthetic"] is true) != properties.ContainsKey("run_id")) throw new PolicyException("invalid_property", "run_id");
+            foreach (var pair in definition.LessEqual)
+                if (Convert.ToDecimal(properties[pair[0]]) > Convert.ToDecimal(properties[pair[1]])) throw new PolicyException("invalid_property", pair[0]);
+            if (eventName == "game_round_summary" && (Convert.ToDecimal(properties["total"]) == 0 || Convert.ToDecimal(properties["cleared"]) == 0 || (bool)properties["completed"]! != (Convert.ToDecimal(properties["cleared"]) == Convert.ToDecimal(properties["total"])))) throw new PolicyException("invalid_property", "completed");
+        }
         return definition;
     }
 
@@ -215,7 +242,7 @@ internal sealed class PolicyEngine
     {
         if (!_events.TryGetValue(eventName, out var definition))
             throw new PolicyException("unregistered_event");
-        var eventKeys = new HashSet<string>(definition.Required.Concat(definition.Optional), StringComparer.Ordinal);
+        var eventKeys = new HashSet<string>(definition.Required.Concat(definition.Optional).Concat(new[] { "synthetic", "run_id" }), StringComparer.Ordinal);
         var expectedCommon = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             ["event_version"] = definition.Version,

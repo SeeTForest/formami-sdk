@@ -10,7 +10,7 @@ import {
 import { WebAnalyticsClient, type FormamiTracker } from '../web/index.js';
 import { baseConfig } from './helpers.js';
 
-const userAgent = 'Test/1.0 Analytics/0.1.2';
+const userAgent = 'Test/1.0 Analytics/0.1.3';
 
 class ScriptedTransport implements AnalyticsTransport {
   readonly batches: FormamiRequest[][] = [];

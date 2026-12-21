@@ -8,7 +8,7 @@
 
 ```yaml
 status: planned                         # planned / staging_verified / production
-sdk_version: 0.1.2
+sdk_version: 0.1.3
 schema_version: 1
 policy_version: 1
 product: <controlled-slug>

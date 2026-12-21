@@ -119,7 +119,7 @@ export class PolicyEngine {
     }
     for (const [key, value] of [
       ['product_version', config.productVersion],
-      ['sdk_version', config.sdkVersion ?? '0.1.2'],
+      ['sdk_version', config.sdkVersion ?? '0.1.3'],
       ['platform', config.platform],
       ['architecture', config.architecture],
       ['locale', config.locale],
@@ -152,13 +152,32 @@ export class PolicyEngine {
     if (!definition) {
       throw new PolicyViolation({ code: 'unregistered_event', eventName });
     }
-    const allowed = new Set([...definition.required, ...definition.optional]);
+    const allowed = new Set([...definition.required, ...definition.optional, 'synthetic', 'run_id']);
     for (const required of definition.required) {
       if (!(required in properties)) {
         throw new PolicyViolation({ code: 'missing_property', eventName, detail: required });
       }
     }
     this.validateProperties(properties, allowed, eventName);
+    for (const [key, rule] of Object.entries(definition.rules ?? {})) {
+      if (!(key in properties)) continue;
+      const value = properties[key];
+      const valid = rule.type === 'integer'
+        ? typeof value === 'number' && Number.isSafeInteger(value) && value >= rule.min! && value <= rule.max!
+        : typeof value === rule.type && (rule.type !== 'string' ||
+          ((!rule.pattern || new RegExp(rule.pattern).exec(value as string)?.[0] === value) && (!rule.enum || rule.enum.includes(value as string))));
+      if (!valid) throw new PolicyViolation({ code: 'invalid_property', eventName, detail: key });
+    }
+    if ('synthetic' in properties || 'run_id' in properties) {
+      if (typeof properties.synthetic !== 'boolean' || (properties.synthetic === true) !== ('run_id' in properties) || ('run_id' in properties && (typeof properties.run_id !== 'string' || !new RegExp(this.registry.events.page_summary!.rules!.run_id!.pattern!).test(properties.run_id)))) throw new PolicyViolation({ code: 'invalid_property', detail: 'run_id' });
+    }
+    if (definition.rules) {
+      if ((properties.synthetic === true) !== ('run_id' in properties)) throw new PolicyViolation({ code: 'invalid_property', detail: 'run_id' });
+      for (const [a, b] of definition.less_equal ?? []) {
+        if ((properties[a!] as number) > (properties[b!] as number)) throw new PolicyViolation({ code: 'invalid_property', detail: a! });
+      }
+      if (eventName === 'game_round_summary' && (properties.total === 0 || properties.cleared === 0 || properties.completed !== (properties.cleared === properties.total))) throw new PolicyViolation({ code: 'invalid_property', detail: 'completed' });
+    }
     return definition;
   }
 
@@ -185,14 +204,14 @@ export class PolicyEngine {
     if (!definition) throw new PolicyViolation({ code: 'unregistered_event', eventName });
     this.validateRawProperties(data);
 
-    const eventKeys = new Set([...definition.required, ...definition.optional]);
+    const eventKeys = new Set([...definition.required, ...definition.optional, 'synthetic', 'run_id']);
     const expectedCommon: AnalyticsProperties = {
       event_version: definition.version,
       product: this.config.product,
       environment: this.config.environment,
       surface: this.config.surface,
       product_version: this.config.productVersion,
-      sdk_version: this.config.sdkVersion ?? '0.1.2',
+      sdk_version: this.config.sdkVersion ?? '0.1.3',
       consent_state: 'granted',
       policy_version: this.policy.policy_version,
       ...this.optionalContext(),
@@ -227,7 +246,7 @@ export class PolicyEngine {
     }
   }
 
-  normalizePage(page: PageProperties = {}, allowUtm = false): Required<PageProperties> {
+  normalizePage(page: PageProperties = {}, allowUtm = false): { path: string; title: string } {
     const input = page.path ?? '/';
     let parsed: URL;
     try {
@@ -258,6 +277,16 @@ export class PolicyEngine {
     return { path, title };
   }
 
+  normalizeReferrer(input?: string): string {
+    if (!input) return '';
+    try {
+      const url = new URL(input, `https://${this.config.hostname}`);
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return '';
+      const result = url.hostname === this.config.hostname ? `${url.origin}${url.pathname}` : url.origin;
+      return this.containsSensitiveValue(result) || result.length > 300 ? '' : result;
+    } catch { return ''; }
+  }
+
   createEventRequest(
     eventName: string,
     properties: AnalyticsProperties,
@@ -273,7 +302,7 @@ export class PolicyEngine {
       environment: this.config.environment,
       surface: this.config.surface,
       product_version: this.config.productVersion,
-      sdk_version: this.config.sdkVersion ?? '0.1.2',
+      sdk_version: this.config.sdkVersion ?? '0.1.3',
       consent_state: 'granted',
       policy_version: this.policy.policy_version,
       ...this.optionalContext(),
@@ -319,13 +348,20 @@ export class PolicyEngine {
   createPageRequest(page: PageProperties, subjectId?: string, allowUtm = false): FormamiRequest {
     if (subjectId) this.validateSubjectId(subjectId);
     const normalized = this.normalizePage(page, allowUtm);
+    const data: AnalyticsProperties = {};
+    for (const key of ['page_id', 'synthetic', 'run_id'] as const) if (page[key] !== undefined) data[key] = page[key]!;
+    if (Object.keys(data).length) {
+      if (typeof data.page_id !== 'string' || !new RegExp(this.registry.events.page_summary!.rules!.page_id!.pattern!).test(data.page_id) || typeof data.synthetic !== 'boolean' || (data.synthetic === true) !== ('run_id' in data) || ('run_id' in data && (typeof data.run_id !== 'string' || !new RegExp(this.registry.events.page_summary!.rules!.run_id!.pattern!).test(data.run_id)))) throw new PolicyViolation({ code: 'invalid_property', detail: 'page_metadata' });
+    }
+    if (this.config.accessType) data.access_type = this.config.accessType;
     return {
       type: 'event',
       payload: {
         website: this.config.websiteId,
         hostname: this.config.hostname,
         url: normalized.path,
-        ...(this.config.accessType ? { data: { access_type: this.config.accessType } } : {}),
+        referrer: this.normalizeReferrer(page.referrer),
+        ...(Object.keys(data).length ? { data } : {}),
         ...(normalized.title ? { title: normalized.title } : {}),
         ...(subjectId ? { id: subjectId } : {}),
       },

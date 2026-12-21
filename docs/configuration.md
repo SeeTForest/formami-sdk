@@ -10,14 +10,14 @@
 
 | 运行时 | 安装来源 | 安装命令 |
 | --- | --- | --- |
-| Browser / Node / OpenCode | npm Registry；固定版本安装 | `npm install --save-exact @seetheforest/formami-sdk@0.1.2` |
-| .NET 8 Desktop / 服务 | SDK Release 构建出的私有 `.nupkg` | `dotnet add package Pystone.Analytics --version 0.1.2 --source <ARTIFACT_DIR>` |
-| Python 3.10+ CLI / Agent | SDK Release 构建出的私有 `.whl` | `python -m pip install <ARTIFACT_DIR>/pystone_analytics-0.1.2-py3-none-any.whl` |
+| Browser / Node / OpenCode | npm Registry；固定版本安装 | `npm install --save-exact @seetheforest/formami-sdk@0.1.3` |
+| .NET 8 Desktop / 服务 | SDK Release 构建出的私有 `.nupkg` | `dotnet add package Pystone.Analytics --version 0.1.3 --source <ARTIFACT_DIR>` |
+| Python 3.10+ CLI / Agent | SDK Release 构建出的私有 `.whl` | `python -m pip install <ARTIFACT_DIR>/pystone_analytics-0.1.3-py3-none-any.whl` |
 
 不要尝试从 npm 安装 .NET/Python，也不要假装 `Pystone.Analytics` 已发布到 NuGet.org 或 `pystone-analytics` 已发布到 PyPI。生成内部制品时，在固定 SDK Tag/Commit 上运行 `./tools/build-sdk.ps1`，记录脚本输出的 SHA-256，再把制品复制到产品的私有制品位置。
 
 ```bash
-npm install --save-exact @seetheforest/formami-sdk@0.1.2
+npm install --save-exact @seetheforest/formami-sdk@0.1.3
 ```
 
 包只提供显式子路径，不提供根入口：
@@ -169,7 +169,7 @@ const analytics = createNodeAnalytics({
   environment: process.env.ANALYTICS_ENVIRONMENT ?? 'production',
   surface: 'cli',
   productVersion: APP_VERSION,
-  userAgent: `MyProduct/${APP_VERSION} FormamiSdk/0.1.2`,
+  userAgent: `MyProduct/${APP_VERSION} FormamiSdk/0.1.3`,
   initialConsent: loadAnalyticsConsent(),
   platform: process.platform,
   architecture: process.arch,
@@ -230,7 +230,7 @@ await using var analytics = new AnalyticsClient(new AnalyticsOptions
     Environment = "production",
     Surface = "desktop",
     ProductVersion = ProductVersion.Current,
-    UserAgent = $"MyProduct/{ProductVersion.Current} FormamiSdk/0.1.2",
+    UserAgent = $"MyProduct/{ProductVersion.Current} FormamiSdk/0.1.3",
     InitialConsent = restoredConsent,
     Platform = "windows",
     Architecture = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant(),
@@ -265,7 +265,7 @@ analytics = AnalyticsClient(AnalyticsConfig(
     environment="production",
     surface="cli",
     product_version=PRODUCT_VERSION,
-    user_agent=f"MyProduct/{PRODUCT_VERSION} FormamiSdk/0.1.2",
+    user_agent=f"MyProduct/{PRODUCT_VERSION} FormamiSdk/0.1.3",
     initial_consent=restored_consent,
     platform="windows",
     persistent_queue_path=Path(product_private_data_dir) / "analytics-queue.json",

@@ -34,6 +34,8 @@ declare global {
 }
 
 export interface WebAnalyticsConfig extends AnalyticsConfig {
+  /** Capture the canonical current page synchronously when track() is called. */
+  eventPage?: () => PageProperties;
   domains?: string[];
   allowUtm?: boolean;
   performance?: boolean;
@@ -89,6 +91,13 @@ export class WebAnalyticsClient implements AnalyticsClient {
         properties,
         this.subjectId,
       );
+      if (this.config.eventPage) {
+        const input = this.config.eventPage();
+        const page = this.policy.normalizePage(input);
+        request.payload.referrer = this.policy.normalizeReferrer(input.referrer);
+        request.payload.url = page.path;
+        request.payload.title = page.title;
+      }
       this.enqueue(request, eventName);
       return accepted(eventId);
     } catch (error) {
@@ -223,6 +232,7 @@ export class WebAnalyticsClient implements AnalyticsClient {
         : request.payload.name
           ? tracker.track(properties => ({
               ...properties,
+              ...(this.config.eventPage ? { url: request.payload.url, title: request.payload.title, referrer: request.payload.referrer ?? '' } : {}),
               name: request.payload.name,
               data: request.payload.data,
               timestamp: request.payload.timestamp,
@@ -231,6 +241,7 @@ export class WebAnalyticsClient implements AnalyticsClient {
           : tracker.track(properties => ({
               ...properties,
               url: request.payload.url,
+              referrer: request.payload.referrer ?? '',
               title: request.payload.title,
               ...(request.payload.data ? { data: request.payload.data } : {}),
               ...(request.payload.id ? { id: request.payload.id } : {}),
@@ -331,6 +342,7 @@ export class WebAnalyticsClient implements AnalyticsClient {
         },
         this.config.allowUtm,
       );
+      payload.referrer = this.policy.normalizeReferrer(typeof payload.referrer === 'string' ? payload.referrer : '');
       payload.url = normalized.path;
       if (normalized.title) payload.title = normalized.title;
       return payload;
