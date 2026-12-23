@@ -80,3 +80,55 @@ test('manual page and action preserve capture milliseconds before queued deliver
     assert.ok(at >= start && at <= end);
   }
 });
+
+test('action_seq is optional, bounded and scoped to blog interactions', () => {
+  const policy = new PolicyEngine(baseConfig());
+  const action = { page_id: id, action_id: id, action: 'search', result_count: 1, synthetic: false };
+  const legacy = policy.createEventRequest('blog_interaction', action).request.payload.data!;
+  assert.ok(!('action_seq' in legacy));
+  for (const action_seq of [1, 1_000_000]) {
+    const data = policy.createEventRequest('blog_interaction', { ...action, action_seq }).request.payload.data!;
+    assert.equal(data.action_seq, action_seq);
+    policy.validateTrackerEvent('blog_interaction', data);
+  }
+  for (const action_seq of [0, -1, 1_000_001, 1.5, '1', true, null]) {
+    assert.throws(() => policy.validateEvent('blog_interaction', { ...action, action_seq }));
+  }
+  assert.throws(() => policy.validateEvent('page_summary', { ...page, action_seq: 1 }));
+});
+
+test('same-millisecond search and click preserve host order evidence and original capture time', async () => {
+  const payloads: Record<string, unknown>[] = [];
+  const tracker = {
+    track: async (transform: (p: Record<string, unknown>) => Record<string, unknown>) => {
+      payloads.push(transform({}));
+    },
+    identify: async () => undefined,
+  } as unknown as FormamiTracker;
+  const client = createWebAnalytics({ ...baseConfig(), initialConsent: 'granted', tracker, autoTrack: false });
+  const originalNow = Date.now;
+  const common = { page_id: id, synthetic: false };
+  const click = {
+    ...common, action_id: '123e4567-e89b-42d3-a456-426614174001', action: 'search_click',
+    action_seq: 2, target_key: 'zh:notes:introduction', position: 1,
+  };
+  try {
+    Date.now = () => 1_800_000_000_000;
+    assert.ok(client.track('blog_interaction', {
+      ...common, action_id: id, action: 'search', action_seq: 1, result_count: 1,
+    }).accepted);
+    assert.ok(client.track('blog_interaction', click).accepted);
+    assert.ok(client.track('blog_interaction', click).accepted);
+    assert.equal(payloads.length, 0);
+  } finally {
+    Date.now = originalNow;
+  }
+  await client.flush();
+  assert.deepEqual(payloads.map(p => [p.timestamp, p.timestampOffsetMs]), [
+    [1_800_000_000, 0], [1_800_000_000, 0], [1_800_000_000, 0],
+  ]);
+  const data = payloads.map(p => p.data as Record<string, unknown>);
+  assert.deepEqual(data.map(d => [d.action_id, d.action_seq]), [
+    [id, 1], [click.action_id, 2], [click.action_id, 2],
+  ]);
+});

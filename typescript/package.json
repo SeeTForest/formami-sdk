@@ -1,6 +1,6 @@
 {
   "name": "@seetheforest/formami-sdk",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Thin, privacy-first Formami SDK for web and Node products",
   "license": "UNLICENSED",
   "author": "Perrin Yong",

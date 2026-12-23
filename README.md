@@ -1,6 +1,8 @@
 # Formami Analytics SDK
 
-源码仓库：[SeeTForest/formami-sdk](https://github.com/SeeTForest/formami-sdk)。npm 包为 `@seetheforest/formami-sdk`，NuGet 为 `Pystone.Analytics`，Python 为 `pystone-analytics`，当前版本均为 `0.1.3`。npm 通过 GitHub Release 分发；NuGet/Python 使用内部构建制品。
+源码仓库：[SeeTForest/formami-sdk](https://github.com/SeeTForest/formami-sdk)。npm 包为 `@seetheforest/formami-sdk`，NuGet 为 `Pystone.Analytics`，Python 为 `pystone-analytics`，当前版本均为 `0.1.4`。npm 通过 GitHub Release 分发；NuGet/Python 使用内部构建制品。
+
+手动 PV 毫秒时间、诊断事件和新增渠道的接入示例见 [Blog 遥测契约](docs/blog-telemetry.md)。
 
 新代码使用 `Formami*` 类型；旧 `Umami*` 类型、Tracker 全局、Consent 存储键与缓存请求头继续兼容，详见 [迁移说明](docs/formami-migration.md)。
 
@@ -11,13 +13,13 @@ SDK 不复制 Formami 的 Dashboard、查询 API 或业务数据库，也不建�
 开发或离线接入可运行 `tools/build-sdk.ps1`，再安装经校验的本地 `.tgz`：
 
 ```bash
-npm install --save-exact ./artifacts/sdk/seetheforest-formami-sdk-0.1.3.tgz
+npm install --save-exact ./artifacts/sdk/seetheforest-formami-sdk-0.1.4.tgz
 ```
 
-TypeScript/Browser/Node 的 Registry 安装命令为：
+确认 npm Registry 已提供该版本后，TypeScript/Browser/Node 使用以下命令安装。发布前使用上方本地制品验证。
 
 ```bash
-npm install --save-exact @seetheforest/formami-sdk@0.1.3
+npm install --save-exact @seetheforest/formami-sdk@0.1.4
 ```
 
 配置字段、区域选择、Consent/Identity 生命周期和完整示例见 [`docs/configuration.md`](docs/configuration.md)；版本、测试、GitHub Release 和 npm 发布流程见 [`docs/cicd.md`](docs/cicd.md)。
@@ -102,7 +104,7 @@ python -m unittest discover -s python/tests -v
 
 ## 版本与发布
 
-当前版本为 `0.1.3`。TypeScript 包的发布目标为 `@seetheforest/formami-sdk`；产品必须固定版本，不使用浮动的 `latest` 做不可控升级。发布包必须同时固定 SDK 版本、事件 Schema 版本和 Policy Version。
+当前版本为 `0.1.4`。TypeScript 包的发布目标为 `@seetheforest/formami-sdk`；产品必须固定版本，不使用浮动的 `latest` 做不可控升级。发布包必须同时固定 SDK 版本、事件 Schema 版本和 Policy Version。
 
 在 SDK 根目录统一生成三种安装制品：
 

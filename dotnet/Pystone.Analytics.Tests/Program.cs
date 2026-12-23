@@ -20,7 +20,7 @@ var options = new AnalyticsOptions
     Environment = "staging",
     Surface = "desktop",
     ProductVersion = "1.0.0",
-    UserAgent = "Test/1.0 Analytics/0.1.3",
+    UserAgent = "Test/1.0 Analytics/0.1.4",
     FlushInterval = TimeSpan.FromHours(1),
     OnDiagnostic = diagnostics.Add,
 };
@@ -325,6 +325,28 @@ await using (var telemetry = new AnalyticsClient(options, new FakeTransport()))
  data["active_ms"]=1001; Assert(!telemetry.Track("page_summary",data).Accepted,"Cumulative time bound");
  data["active_ms"]=500; data["visible_ms"]=true; Assert(!telemetry.Track("page_summary",data).Accepted,"Boolean is not count");
  data["visible_ms"]=1000; data["synthetic"]=true; Assert(!telemetry.Track("page_summary",data).Accepted,"Test run required");
+}
+
+await using (var interactions = new AnalyticsClient(options, new FakeTransport()))
+{
+    interactions.SetConsent(ConsentState.Granted);
+    var search = new Dictionary<string, object?>
+    {
+        ["page_id"] = "123e4567-e89b-42d3-a456-426614174000",
+        ["action_id"] = "123e4567-e89b-42d3-a456-426614174001",
+        ["action"] = "search", ["result_count"] = 1, ["synthetic"] = false,
+    };
+    Assert(interactions.Track("blog_interaction", search).Accepted, "Legacy action without sequence");
+    foreach (var seq in new[] { 1, 1_000_000 })
+    {
+        search["action_seq"] = seq;
+        Assert(interactions.Track("blog_interaction", search).Accepted, "Valid action sequence");
+    }
+    foreach (var seq in new object?[] { 0, -1, 1_000_001, 1.5, "1", true, null })
+    {
+        search["action_seq"] = seq;
+        Assert(!interactions.Track("blog_interaction", search).Accepted, "Invalid action sequence");
+    }
 }
 
 Console.WriteLine("Pystone.Analytics .NET tests passed.");

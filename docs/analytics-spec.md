@@ -44,7 +44,7 @@ context:
   environment: production
   surface: desktop
   product_version: 1.2.0
-  sdk_version: 0.1.3
+  sdk_version: 0.1.4
   platform: windows
   architecture: x64
   locale: zh-CN

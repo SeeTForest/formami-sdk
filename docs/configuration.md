@@ -6,18 +6,18 @@
 
 ## 1. 安装与入口
 
-当前分发状态不是三种语言都在公共包管理器发布：
+下表按运行时列出安装方式。npm 命令适用于 Registry 已提供的版本。发布前从固定提交构建并安装本地 `.tgz`。
 
 | 运行时 | 安装来源 | 安装命令 |
 | --- | --- | --- |
-| Browser / Node / OpenCode | npm Registry；固定版本安装 | `npm install --save-exact @seetheforest/formami-sdk@0.1.3` |
-| .NET 8 Desktop / 服务 | SDK Release 构建出的私有 `.nupkg` | `dotnet add package Pystone.Analytics --version 0.1.3 --source <ARTIFACT_DIR>` |
-| Python 3.10+ CLI / Agent | SDK Release 构建出的私有 `.whl` | `python -m pip install <ARTIFACT_DIR>/pystone_analytics-0.1.3-py3-none-any.whl` |
+| Browser / Node / OpenCode | npm Registry；固定版本安装 | `npm install --save-exact @seetheforest/formami-sdk@0.1.4` |
+| .NET 8 Desktop / 服务 | SDK Release 构建出的私有 `.nupkg` | `dotnet add package Pystone.Analytics --version 0.1.4 --source <ARTIFACT_DIR>` |
+| Python 3.10+ CLI / Agent | SDK Release 构建出的私有 `.whl` | `python -m pip install <ARTIFACT_DIR>/pystone_analytics-0.1.4-py3-none-any.whl` |
 
 不要尝试从 npm 安装 .NET/Python，也不要假装 `Pystone.Analytics` 已发布到 NuGet.org 或 `pystone-analytics` 已发布到 PyPI。生成内部制品时，在固定 SDK Tag/Commit 上运行 `./tools/build-sdk.ps1`，记录脚本输出的 SHA-256，再把制品复制到产品的私有制品位置。
 
 ```bash
-npm install --save-exact @seetheforest/formami-sdk@0.1.3
+npm install --save-exact @seetheforest/formami-sdk@0.1.4
 ```
 
 包只提供显式子路径，不提供根入口：
@@ -129,7 +129,8 @@ export const analytics = createWebAnalytics({
 | `domains` | `[hostname]` | 最多 100 个合法主机名。 |
 | `autoTrack` | `true` | 是否由 Formami Tracker 自动记录页面访问。 |
 | `allowUtm` | `false` | 开启后也只保留 Policy allowlist 中的 UTM 参数；Fragment 永远移除。 |
-| `performance` | `false` | 仅确有性能分析需求时开启。 |
+| `performance` | `false` | 手动 PV 模式需搭配支持该能力的 Tracker，详见 [Blog 遥测契约](blog-telemetry.md)。 |
+| `eventPage` | 未配置 | `track()` 同步读取宿主内存中的规范路径、标题及来源，固定软导航前的事件归属。 |
 | `queueCapacity` | `100` | `1..10000`；满时丢弃最旧事件。 |
 | `timeoutMs` | `3000` | `250..60000`；只约束 Analytics，不传播到业务流程。 |
 | `tracker` | 自动加载 | 测试时可注入兼容 Tracker；生产通常不覆盖。 |
@@ -140,7 +141,8 @@ Consent 生命周期必须由产品 UI 驱动：
 // 用户明确同意后才开始加载 Tracker 和发送。
 analytics.setConsent('granted');
 
-analytics.page({ path: '/pricing', title: 'Pricing' });
+// 仅当 autoTrack 为 false 时手动发送，避免重复 PV。
+// analytics.page({ path: '/pricing', title: 'Pricing' });
 analytics.track('signup_started', { entry_point: 'pricing' });
 
 // 拒绝或撤回会立即停发、清空待发队列和当前身份。
@@ -169,7 +171,7 @@ const analytics = createNodeAnalytics({
   environment: process.env.ANALYTICS_ENVIRONMENT ?? 'production',
   surface: 'cli',
   productVersion: APP_VERSION,
-  userAgent: `MyProduct/${APP_VERSION} FormamiSdk/0.1.3`,
+  userAgent: `MyProduct/${APP_VERSION} FormamiSdk/0.1.4`,
   initialConsent: loadAnalyticsConsent(),
   platform: process.platform,
   architecture: process.arch,
@@ -230,7 +232,7 @@ await using var analytics = new AnalyticsClient(new AnalyticsOptions
     Environment = "production",
     Surface = "desktop",
     ProductVersion = ProductVersion.Current,
-    UserAgent = $"MyProduct/{ProductVersion.Current} FormamiSdk/0.1.3",
+    UserAgent = $"MyProduct/{ProductVersion.Current} FormamiSdk/0.1.4",
     InitialConsent = restoredConsent,
     Platform = "windows",
     Architecture = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant(),
@@ -265,7 +267,7 @@ analytics = AnalyticsClient(AnalyticsConfig(
     environment="production",
     surface="cli",
     product_version=PRODUCT_VERSION,
-    user_agent=f"MyProduct/{PRODUCT_VERSION} FormamiSdk/0.1.3",
+    user_agent=f"MyProduct/{PRODUCT_VERSION} FormamiSdk/0.1.4",
     initial_consent=restored_consent,
     platform="windows",
     persistent_queue_path=Path(product_private_data_dir) / "analytics-queue.json",

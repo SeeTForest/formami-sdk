@@ -157,6 +157,7 @@ for document in (
     CICD,
     SDK_ROOT / "README.md",
     SDK_ROOT / "docs/formami-migration.md",
+    SDK_ROOT / "docs/blog-telemetry.md",
 ):
     validate_local_links(document)
 

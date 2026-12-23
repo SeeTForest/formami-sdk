@@ -119,7 +119,7 @@ export class PolicyEngine {
     }
     for (const [key, value] of [
       ['product_version', config.productVersion],
-      ['sdk_version', config.sdkVersion ?? '0.1.3'],
+      ['sdk_version', config.sdkVersion ?? '0.1.4'],
       ['platform', config.platform],
       ['architecture', config.architecture],
       ['locale', config.locale],
@@ -211,7 +211,7 @@ export class PolicyEngine {
       environment: this.config.environment,
       surface: this.config.surface,
       product_version: this.config.productVersion,
-      sdk_version: this.config.sdkVersion ?? '0.1.3',
+      sdk_version: this.config.sdkVersion ?? '0.1.4',
       consent_state: 'granted',
       policy_version: this.policy.policy_version,
       ...this.optionalContext(),
@@ -302,7 +302,7 @@ export class PolicyEngine {
       environment: this.config.environment,
       surface: this.config.surface,
       product_version: this.config.productVersion,
-      sdk_version: this.config.sdkVersion ?? '0.1.3',
+      sdk_version: this.config.sdkVersion ?? '0.1.4',
       consent_state: 'granted',
       policy_version: this.policy.policy_version,
       ...this.optionalContext(),

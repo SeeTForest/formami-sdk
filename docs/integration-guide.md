@@ -4,9 +4,11 @@
 
 本文是产品研发 Agent 接入 Formami SDK 的执行规范。目标是让负责网站、Desktop、OpenCode 插件、Node 服务或 Python CLI/Agent 的 LLM Agent，在不猜测接口、不复制 Formami Payload、不读取生产 Secret 的前提下，独立完成接入、测试和交付。
 
-当前 SDK 版本：`0.1.3`。事件 Schema 版本：`1`；Privacy Policy 版本：`1`。
+当前 SDK 版本：`0.1.4`。事件 Schema 版本：`1`；Privacy Policy 版本：`1`。
 
 ## 1. Agent 的任务边界
+
+网站手动 PV 性能、来源分类、逐局统计与诊断信号的完整配置见 [Blog 遥测契约](blog-telemetry.md)。
 
 `0.1.2` 新增 TypeScript `accessType?: 'manual' | 'automated'`。配置后，`page()` 与
 `track()` 的 Formami Event Data 都携带 `access_type`；未配置保持原行为。
@@ -41,7 +43,7 @@
 
 ```yaml
 analytics_integration:
-  sdk_version: 0.1.3
+  sdk_version: 0.1.4
   policy_version: 1
   product: controlled-product-slug
   environment: staging             # staging 或 production
@@ -93,10 +95,10 @@ analytics_integration:
 | Windows Desktop | NuGet `.nupkg` | `Pystone.Analytics` | .NET 8 |
 | Python CLI、Agent、服务 | Python `.whl` | `pystone_analytics` | Python 3.10+ |
 
-使用 npm 安装固定版本。开发或离线环境也可以通过 `tools/build-sdk.ps1` 生成并安装经核验的本地 `artifacts/sdk/seetheforest-formami-sdk-0.1.3.tgz`：
+确认 Registry 已提供该版本后再运行下方 npm 命令。发布前或离线环境可以通过 `tools/build-sdk.ps1` 生成并安装经核验的本地 `artifacts/sdk/seetheforest-formami-sdk-0.1.4.tgz`：
 
 ```powershell
-npm install --save-exact @seetheforest/formami-sdk@0.1.3
+npm install --save-exact @seetheforest/formami-sdk@0.1.4
 ```
 
 .NET 和 Python 当前没有发布到 NuGet.org/PyPI。只为这两个运行时，或需要归档全部制品时，在 formami-sdk 仓库的固定 Tag/Commit 上生成制品：
@@ -108,8 +110,8 @@ npm install --save-exact @seetheforest/formami-sdk@0.1.3
 制品位于 `artifacts/sdk/`。记录 SHA-256，将 `.nupkg`/`.whl` 复制到产品的私有制品位置，然后安装：
 
 ```powershell
-dotnet add package Pystone.Analytics --version 0.1.3 --source <ARTIFACT_DIR>
-python -m pip install <ARTIFACT_DIR>\pystone_analytics-0.1.3-py3-none-any.whl
+dotnet add package Pystone.Analytics --version 0.1.4 --source <ARTIFACT_DIR>
+python -m pip install <ARTIFACT_DIR>\pystone_analytics-0.1.4-py3-none-any.whl
 ```
 
 产品必须提交 npm lockfile；.NET/Python 产品必须固定版本和制品校验值。不要从移动分支在线安装，也不要把 `typescript/`、`dotnet/` 或 `python/src/` 当作产品依赖。npm 只包含 Browser/Node；不要假定它能安装 .NET/Python。
@@ -403,7 +405,7 @@ export const analytics = createNodeAnalytics({
   environment: process.env.APP_ENV === 'production' ? 'production' : 'staging',
   surface: 'backend',
   productVersion: process.env.APP_VERSION!,
-  userAgent: `MyProduct/${process.env.APP_VERSION} FormamiSdk/0.1.3`,
+  userAgent: `MyProduct/${process.env.APP_VERSION} FormamiSdk/0.1.4`,
   initialConsent: 'granted',
   onDiagnostic: diagnostic => incrementAnalyticsDiagnostic(diagnostic.code),
 });
@@ -429,7 +431,7 @@ sharedAnalytics.identify(request.user.subjectId);
 sharedAnalytics.track('purchase_completed', properties);
 ```
 
-当前 `0.1.3` 的正确边界：
+当前 `0.1.4` 的正确边界：
 
 - 不需要账户身份的系统级事件可以使用共享 Client；
 - 需要 Account Identity 的低频可信事件，先把最小、受控的分析事实放入产品自己的后台任务队列；
@@ -468,7 +470,7 @@ const analytics = createNodeAnalytics({
   environment,
   surface: 'opencode_plugin',
   productVersion: pluginVersion,
-  userAgent: `MyPlugin/${pluginVersion} FormamiSdk/0.1.3`,
+  userAgent: `MyPlugin/${pluginVersion} FormamiSdk/0.1.4`,
   initialConsent: restoredConsent,
 });
 
@@ -492,7 +494,7 @@ await using var analytics = new AnalyticsClient(new AnalyticsOptions
     Environment = "production",
     Surface = "desktop",
     ProductVersion = ProductVersion.Current,
-    UserAgent = $"MyProduct/{ProductVersion.Current} FormamiSdk/0.1.3",
+    UserAgent = $"MyProduct/{ProductVersion.Current} FormamiSdk/0.1.4",
     InitialConsent = restoredConsent,
     Platform = "windows",
     Architecture = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant(),
@@ -534,7 +536,7 @@ analytics = AnalyticsClient(AnalyticsConfig(
     environment="production",
     surface="cli",
     product_version=PRODUCT_VERSION,
-    user_agent=f"MyProduct/{PRODUCT_VERSION} FormamiSdk/0.1.3",
+    user_agent=f"MyProduct/{PRODUCT_VERSION} FormamiSdk/0.1.4",
     initial_consent=restored_consent,
     platform="windows",
     persistent_queue_path=Path(product_private_data_dir) / "analytics-queue.json",
@@ -875,4 +877,4 @@ Confirmation that no secrets or forbidden fields were added
 | `game_round_summary` | Session | `page_id`, `round_id`, `snapshot_seq`, `mode`, `scope`, `total`, `cleared`, `full_total`, `duration_ms`, `completed`, `reason`, `sound_scheme`, `muted`, `initial_scheme`, `initial_muted`, `scheme_changes`, `mute_changes`, `chord_size`, `guide_opened`, `synthetic`, `start_kind` | `run_id` | Web |
 | `game_config_summary` | Session | `page_id`, `round_id`, `config_seq`, `snapshot_seq`, `sound_scheme`, `muted`, `cleared`, `duration_ms`, `synthetic` | `run_id` | Web |
 | `blog_diagnostic` | Session | `page_id`, `action_id`, `kind`, `feature`, `synthetic` | `run_id` | Web |
-| `blog_interaction` | Session | `page_id`, `action_id`, `action`, `synthetic` | `target_key`, `result_count`, `position`, `run_id`, `round_id` | Web |
+| `blog_interaction` | Session | `page_id`, `action_id`, `action`, `synthetic` | `target_key`, `result_count`, `position`, `run_id`, `round_id`, `action_seq` | Web |

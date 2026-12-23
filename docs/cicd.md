@@ -42,7 +42,7 @@ CI 只有 `contents: read` 权限，不读取 npm Token，不发布任何包。
 
 npm 在包可安装前执行发布时扫描，通常约五分钟，高峰时可能十五分钟或更久；这不是固定时限。`npm publish` 返回成功后暂时 `404` 不足以判定发布失败。等待 Registry 暴露对应版本并核对 integrity，不重复发布不同内容。当前 main 的校验窗口为二十分钟，Job 上限三十分钟；`v0.1.2` 固定发布提交仍使用原五分钟窗口，若仅回读超时，应等待可用后重跑原工作流进行幂等校验。依据：[npm 发布时扫描说明](https://github.blog/changelog/2026-07-28-npm-publish-time-malware-scanning-and-dual-use-metadata/)。
 
-每次发布前核验仓库身份、npm scope 权限及版本唯一性。`@seetheforest/formami-sdk@0.1.3` 使用 `v0.1.3` Release 触发发布；是否成功以对应 Workflow 和 npm Registry 回读为准，任何已存在版本均不得覆盖。
+每次发布前核验仓库身份、npm scope 权限及版本唯一性。`@seetheforest/formami-sdk@0.1.4` 使用 `v0.1.4` Release 触发发布；是否成功以对应 Workflow 和 npm Registry 回读为准，任何已存在版本均不得覆盖。
 
 ## Token 配置
 
@@ -74,7 +74,7 @@ python tools/check_version.py
 5. 创建与 `VERSION` 一致的 GitHub Release，例如：
 
 ```powershell
-gh release create v0.1.3 `
+gh release create v0.1.4 `
   --repo SeeTForest/formami-sdk `
   --target main `
   --generate-notes `
@@ -92,8 +92,8 @@ gh run list --repo SeeTForest/formami-sdk --workflow npm-release.yml
 7. 验证消费者安装：
 
 ```bash
-npm view @seetheforest/formami-sdk@0.1.3 version
-npm install --save-exact @seetheforest/formami-sdk@0.1.3
+npm view @seetheforest/formami-sdk@0.1.4 version
+npm install --save-exact @seetheforest/formami-sdk@0.1.4
 ```
 
 ## 后续版本

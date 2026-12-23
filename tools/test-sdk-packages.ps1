@@ -43,6 +43,7 @@ $previousNugetPackages = $env:NUGET_PACKAGES
 $env:NUGET_PACKAGES = Join-Path $smokeRoot "nuget-cache"
 
 try {
+    $npmVersion = (Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot 'VERSION')).Trim()
     $npmDirectory = Join-Path $smokeRoot "npm"
     New-Item -ItemType Directory -Path $npmDirectory | Out-Null
     Push-Location $npmDirectory
@@ -71,7 +72,7 @@ const common = {
 const batches = [];
 const nodeClient = nodeSdk.createNodeAnalytics({
   ...common,
-  userAgent: 'Consumer/1.0 PystoneAnalytics/0.1.3',
+  userAgent: 'Consumer/1.0 PystoneAnalytics/0.1.4',
   flushIntervalMs: 60000,
   transport: { send: async requests => { batches.push(requests); return { kind: 'success' }; } },
 });
@@ -82,21 +83,60 @@ await nodeClient.flush();
 await nodeClient.close();
 if (batches.length !== 1) throw new Error('installed Node package did not send its queue');
 
+const { default: assert } = await import('node:assert/strict');
 const tracked = [];
+let path = '/article';
 const webClient = webSdk.createWebAnalytics({
   ...common,
   surface: 'web',
+  autoTrack: false,
+  performance: true,
+  eventPage: () => ({ path }),
   tracker: {
-    track: async (...args) => { tracked.push(args); },
+    track: async transform => { tracked.push(transform({})); },
     identify: async () => undefined,
   },
 });
-if (!webClient.track('feature_used', { feature: 'smoke' }).accepted) {
-  throw new Error('installed Web package rejected a valid event');
-}
+const page = { page_id: '123e4567-e89b-42d3-a456-426614174001', synthetic: false };
+const diagnostic = {
+  ...page, action_id: '123e4567-e89b-42d3-a456-426614174002', kind: 'feature_error', feature: 'copy',
+};
+assert.ok(webClient.track('feature_used', { feature: 'smoke' }).accepted);
+await webClient.flush();
+assert.equal(tracked.pop()?.name, 'feature_used');
+const start = Date.now();
+assert.ok(webClient.page({ path, ...page }).accepted);
+assert.ok(webClient.track('blog_diagnostic', diagnostic).accepted);
+assert.ok(!webClient.track('blog_diagnostic', { ...diagnostic, message: 'raw' }).accepted);
+assert.ok(webClient.track('page_summary', {
+  ...page, snapshot_seq: 1, visible_ms: 1000, active_ms: 500, depth_pct: 30,
+  page_key: 'zh:article', game_available: false, scrolled: true, entry_channel: 'ai', is_article: true,
+}).accepted);
+const search = { ...page, action_id: '123e4567-e89b-42d3-a456-426614174003', action: 'search', result_count: 1 };
+assert.ok(webClient.track('blog_interaction', { ...search, action_seq: 1 }).accepted);
+assert.ok(webClient.track('blog_interaction', {
+  ...page, action_id: '123e4567-e89b-42d3-a456-426614174004', action: 'search_click',
+  action_seq: 2, target_key: 'zh:notes:introduction', position: 1,
+}).accepted);
+const end = Date.now();
+path = '/next';
+assert.equal(tracked.length, 0);
 await webClient.flush();
 webClient.disable();
-if (tracked.length !== 1) throw new Error('installed Web package did not invoke the tracker');
+assert.deepEqual(tracked.map(p => p.name), [
+  undefined, 'blog_diagnostic', 'page_summary', 'blog_interaction', 'blog_interaction',
+]);
+assert.deepEqual(tracked.slice(-2).map(p => p.data.action_seq), [1, 2]);
+for (const payload of tracked) {
+  assert.equal(payload.url, '/article');
+  assert.equal(payload.data.page_id, page.page_id);
+  const captured = payload.timestamp * 1000 + payload.timestampOffsetMs;
+  assert.ok(captured >= start && captured <= end);
+}
+assert.equal(tracked[1].data.sdk_version, '$npmVersion');
+assert.equal(tracked[2].data.entry_channel, 'ai');
+assert.equal(tracked[2].data.is_article, true);
+console.log('Installed npm SDK: Node/Web, manual PV timing, diagnostics, acquisition and action sequence passed.');
 "@
         Assert-NativeSuccess "npm package runtime consumer"
 
@@ -119,7 +159,10 @@ const common = {
   initialConsent: 'unknown' as const,
 };
 createNodeAnalytics({ ...common, surface: 'node', userAgent: 'Consumer/1.0', transport }).disable();
-createWebAnalytics({ ...common, surface: 'web' }).disable();
+const web = createWebAnalytics({ ...common, surface: 'web', autoTrack: false, performance: true,
+  eventPage: () => ({ path: '/article' }) });
+web.page({ path: '/article', page_id: '123e4567-e89b-42d3-a456-426614174001', synthetic: false });
+web.disable();
 "@)
         [System.IO.File]::WriteAllText(
             (Join-Path $npmDirectory "tsconfig.json"),
@@ -157,7 +200,7 @@ await using var client = new AnalyticsClient(new AnalyticsOptions
     Environment = "staging",
     Surface = "desktop",
     ProductVersion = "1.0.0",
-    UserAgent = "Consumer/1.0 PystoneAnalytics/0.1.3",
+    UserAgent = "Consumer/1.0 PystoneAnalytics/0.1.4",
 });
 if (client.Track("product_started").Code != "consent_not_granted")
     throw new InvalidOperationException("NuGet package consent default is unsafe.");
@@ -192,7 +235,7 @@ client = AnalyticsClient(AnalyticsConfig(
     environment='staging',
     surface='cli',
     product_version='1.0.0',
-    user_agent='Consumer/1.0 PystoneAnalytics/0.1.3',
+    user_agent='Consumer/1.0 PystoneAnalytics/0.1.4',
 ))
 assert client.track('product_started').code == 'consent_not_granted'
 client.disable()

@@ -116,7 +116,7 @@ def config(**overrides: object) -> AnalyticsConfig:
         "environment": "staging",
         "surface": "cli",
         "product_version": "1.0.0",
-        "user_agent": "Test/1.0 Analytics/0.1.3",
+        "user_agent": "Test/1.0 Analytics/0.1.4",
         "flush_interval_seconds": 3600,
     }
     values.update(overrides)

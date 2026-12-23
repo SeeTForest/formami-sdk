@@ -211,12 +211,12 @@ consent_state, policy_version
 
 产品业务代码只提供事件特有属性，例如 `feature`、`result`、`error_category` 和 `duration_bucket`。
 
-TypeScript/Browser/Node 通过 npm 安装固定版本；.NET/Python 从固定 SDK Tag/Commit 运行 `.\tools\build-sdk.ps1` 后，使用 `artifacts/sdk/` 中的内部制品：
+TypeScript/Browser/Node 在 Registry 提供对应版本后通过 npm 安装，发布前使用固定提交的本地 `.tgz`；.NET/Python 从固定 SDK Tag/Commit 运行 `.\tools\build-sdk.ps1` 后，使用 `artifacts/sdk/` 中的内部制品：
 
 ```powershell
-npm install --save-exact @seetheforest/formami-sdk@0.1.3
-dotnet add package Pystone.Analytics --version 0.1.3 --source <PATH_TO_ARTIFACTS>
-python -m pip install <PATH_TO_ARTIFACTS>\pystone_analytics-0.1.3-py3-none-any.whl
+npm install --save-exact @seetheforest/formami-sdk@0.1.4
+dotnet add package Pystone.Analytics --version 0.1.4 --source <PATH_TO_ARTIFACTS>
+python -m pip install <PATH_TO_ARTIFACTS>\pystone_analytics-0.1.4-py3-none-any.whl
 ```
 
 npm 产品提交 lockfile；.NET/Python 产品记录制品 SHA-256。不要把根工程的移动分支或源码目录作为产品构建时的依赖，也不要假定 `.nupkg`/`.whl` 已发布到公共 Registry。升级 SDK 时同时审阅事件 Schema/Policy 变化并先在 Staging 验证。
@@ -410,7 +410,7 @@ subject_id = Base64URL(SHA-256(product_scope || installation_id))
 默认使用本工程 SDK；它比直接调用官方 Node Client 多了统一 Schema、隐私检查、Consent 和后台队列。Node 使用以下命令安装固定版本：
 
 ```powershell
-npm install --save-exact @seetheforest/formami-sdk@0.1.3
+npm install --save-exact @seetheforest/formami-sdk@0.1.4
 ```
 
 初始化一次，业务路径不 `await track()`：
@@ -426,7 +426,7 @@ const analytics = createNodeAnalytics({
   environment: 'production',
   surface: 'backend',
   productVersion: '1.2.0',
-  userAgent: 'MyProduct/1.2.0 FormamiSdk/0.1.3',
+  userAgent: 'MyProduct/1.2.0 FormamiSdk/0.1.4',
   initialConsent: 'granted',
 });
 ```
@@ -452,7 +452,7 @@ analytics.track('operation_completed', {
 ```http
 POST /api/send
 Content-Type: application/json
-User-Agent: MyProduct/1.2.0 Analytics/0.1.3
+User-Agent: MyProduct/1.2.0 Analytics/0.1.4
 ```
 
 完整事件示例：
@@ -472,7 +472,7 @@ User-Agent: MyProduct/1.2.0 Analytics/0.1.3
       "environment": "production",
       "surface": "desktop",
       "product_version": "1.2.0",
-      "sdk_version": "0.1.3",
+      "sdk_version": "0.1.4",
       "platform": "windows",
       "architecture": "x64",
       "feature": "agent_run",
@@ -555,7 +555,7 @@ const analytics = createNodeAnalytics({
   environment,
   surface: 'opencode_plugin',
   productVersion: pluginVersion,
-  userAgent: `MyPlugin/${pluginVersion} FormamiSdk/0.1.3`,
+  userAgent: `MyPlugin/${pluginVersion} FormamiSdk/0.1.4`,
 });
 
 analytics.setConsent('granted');
@@ -581,7 +581,7 @@ await using var analytics = new AnalyticsClient(new AnalyticsOptions
     Environment = "production",
     Surface = "desktop",
     ProductVersion = "1.2.0",
-    UserAgent = "MyProduct/1.2.0 FormamiSdk/0.1.3",
+    UserAgent = "MyProduct/1.2.0 FormamiSdk/0.1.4",
     PersistentQueuePath = Path.Combine(productPrivateDataDirectory, "analytics-queue.json"),
 });
 
@@ -616,7 +616,7 @@ analytics = AnalyticsClient(AnalyticsConfig(
     environment="production",
     surface="cli",
     product_version="1.2.0",
-    user_agent="MyCli/1.2.0 FormamiSdk/0.1.3",
+    user_agent="MyCli/1.2.0 FormamiSdk/0.1.4",
     initial_consent=ConsentState.GRANTED,
     persistent_queue_path=product_private_data_dir / "analytics-queue.json",
 ))
@@ -750,7 +750,7 @@ GET /api/websites/<WEBSITE_ID>/stats?startAt=<UNIX_MS>&endAt=<UNIX_MS>
 Authorization: Bearer <ADMIN_TOKEN>
 ```
 
-常用查询还包括 `pageviews`、`events/series`、`metrics` 和 `metrics/expanded`。查询时间参数是 Unix **毫秒**，而采集 Payload 的 `timestamp` 是 Unix **秒**，不要混用。
+常用查询还包括 `pageviews`、`events/series`、`metrics` 和 `metrics/expanded`。查询时间参数是 Unix **毫秒**，而采集 Payload 的 `timestamp` 是 Unix **秒**。带 `page_id` 的 Web PV 和事件用 `timestamp * 1000 + timestampOffsetMs` 还原毫秒，详见 [Blog 遥测契约](blog-telemetry.md)。
 
 跨区域报表必须分别请求中国大陆和海外实例，再按相同指标口径汇总。管理员 Token 只放在可信报表服务；浏览器、Desktop、CLI 和插件不能获得它。统计 API 的结果适合分析和展示，不替代订单、订阅、许可证等业务数据库事实。
 
