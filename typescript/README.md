@@ -12,7 +12,7 @@ npm install --save-exact @seetheforest/formami-sdk@0.1.4
 
 ## Browser
 
-手动 PV 请设置 `autoTrack: false`，每次实际进入页面生成新的 `page_id`，并明确传入 `synthetic`。毫秒时间、来源分类和诊断事件见 [Blog 遥测契约](https://github.com/SeeTForest/formami-sdk/blob/main/docs/blog-telemetry.md)。
+手动 PV 请设置 `autoTrack: false`，每次实际进入页面生成新的 `page_id`，并明确传入 `synthetic`。带 `page_id` 的 Web PV 和自定义事件使用同一份 `productVersion` 配置填充 `data.product_version`。毫秒时间、来源分类和诊断事件见 [Blog 遥测契约](https://github.com/SeeTForest/formami-sdk/blob/main/docs/blog-telemetry.md)。
 
 SDK 只会在 Consent 为 `granted` 后加载 Formami Tracker。普通调用同步返回；Tracker 在下一微任务异步执行。
 

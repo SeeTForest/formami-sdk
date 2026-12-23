@@ -77,6 +77,7 @@ function newAction() {
 
 ## 手动页面与性能
 
+- 构建时将 Blog 的完整提交 SHA（`SITE_COMMIT`，40 位小写十六进制）传给 `deploymentConfig.productVersion`。从 0.1.4 起，带 `page_id` 的 Web 手动 PV 与 `track()` 事件都从该配置写入 `data.product_version`。验收时对照部署提交，确认首个 PV 和同页事件的值都完整一致。无需传 `blog_version`。不带 `page_id` 的旧 PV 保持原格式。
 - 使用 `autoTrack:false, performance:true`，每次真正换页发送一次带新 page_id 的手动 PV。加载支持手动 PV 性能采集的 Tracker 后，首个允许的 PV 才启动观测，无自动点击和自动 PV。下一页、隐藏、离页或 10 秒超时会结算，每页最多一次。首次加载指标只属于文档首屏，后续页面仅采集可观测的交互与布局指标。页面标记 synthetic 或带 run_id 时跳过性能，性能接口没有合成标记。旧 Tracker 仍可接收 PV 和事件，手工模式下缺少性能数据。应先升级后台与 Tracker。
 - 带 page_id 的 Web 上报使用捕获时的秒级 timestamp 和 0 到 999 的 timestampOffsetMs。按 `timestamp * 1000 + timestampOffsetMs` 还原入队时间，偏移为 0 时也要保留。不要把毫秒时间戳直接填进 `timestamp`。旧服务只处理秒级时间。新服务保留实时访问超时切分，原有只传秒的历史导入规则不变。
 - 仅在宿主已严格筛选首落地渠道、来源和推广位枚举后启用 allowUtm，后续传无查询的规范路径。SDK 的参数名过滤不能替代宿主对值的限制。外域仅保留 origin。正文在 page_summary 明确传 is_article 布尔值，尤其是非 ASCII 路径。首页精选使用 featured，预览、搜索结果、作者入口和导读应带真实 target_key，导读另带所属 round_id。

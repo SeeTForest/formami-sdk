@@ -29,11 +29,44 @@ test('access type reaches page and named-event tracker data without adding a pag
     assert.equal(client.track('contact_requested', { contact_type: 'email' }).accepted, true);
     await client.flush();
     assert.equal(tracker.events.length, 2);
+    assert.deepEqual(tracker.events[0]?.data, { access_type: accessType });
     for (const event of tracker.events) assert.equal((event.data as AnalyticsProperties).access_type, accessType);
     const beforeSend = (client as unknown as { beforeSend: (type: string, payload: Record<string, unknown>) => unknown }).beforeSend.bind(client);
     for (const event of tracker.events) assert.notEqual(beforeSend('event', event), false);
     assert.equal(beforeSend('event', { url: '/', data: { access_type: 'anything' } }), false);
   }
+});
+
+test('only page-scoped Web PVs inherit the full product version used by named events', async () => {
+  const tracker = new FakeTracker();
+  const productVersion = '0123456789abcdef0123456789abcdef01234567';
+  const client = new WebAnalyticsClient({
+    ...baseConfig({ initialConsent: 'granted', productVersion }), tracker, autoTrack: false,
+  });
+  const page_id = '123e4567-e89b-42d3-a456-426614174000';
+  const run_id = '123e4567-e89b-42d3-a456-426614174001';
+  const page = { path: '/note', page_id, synthetic: false, product_version: 'ignored' };
+  assert.ok(client.page(page).accepted);
+  assert.ok(client.track('blog_interaction', { page_id, synthetic: false, action_id: run_id, action: 'copy' }).accepted);
+  assert.ok(client.page({ path: '/test', page_id, synthetic: true, run_id }).accepted);
+  assert.ok(client.page({ path: '/legacy' }).accepted);
+  assert.equal(tracker.events.length, 0);
+  await client.flush();
+
+  assert.equal(tracker.events.length, 4);
+  const beforeSend = (client as unknown as {
+    beforeSend: (type: string, payload: Record<string, unknown>) => Record<string, unknown> | false;
+  }).beforeSend.bind(client);
+  const events = tracker.events.map(event => {
+    const payload = beforeSend('event', event);
+    assert.ok(payload);
+    return payload;
+  });
+  assert.equal(events[0]?.name, undefined);
+  assert.deepEqual(events[0]?.data, { page_id, synthetic: false, product_version: productVersion });
+  assert.equal((events[1]?.data as AnalyticsProperties).product_version, productVersion);
+  assert.deepEqual(events[2]?.data, { page_id, synthetic: true, run_id, product_version: productVersion });
+  assert.equal(events[3]?.data, undefined);
 });
 
 test('web adapter maps validated events to the tracker', async () => {

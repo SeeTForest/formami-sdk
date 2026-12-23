@@ -125,6 +125,8 @@ export class WebAnalyticsClient implements AnalyticsClient {
         this.subjectId,
         this.config.allowUtm,
       );
+      const data = request.payload.data;
+      if (data?.page_id) data.product_version = this.config.productVersion;
       this.enqueue(request);
       return accepted();
     } catch (error) {
